@@ -106,6 +106,16 @@ export default function MatchDetailScreen() {
         </View>
       </View>
 
+      {/* Predict button */}
+      {match.status === 'scheduled' && (
+        <Pressable
+          style={styles.predictButton}
+          onPress={() => router.push(`/predict/${match.id}`)}
+        >
+          <Text style={styles.predictButtonText}>Make Prediction</Text>
+        </Pressable>
+      )}
+
       {/* Team links */}
       <View style={styles.teamLinks}>
         <Pressable
@@ -171,4 +181,12 @@ const styles = StyleSheet.create({
   teamLinkLabel: { fontSize: 11, opacity: 0.5, marginBottom: 4 },
   teamLinkName: { fontSize: 14, fontWeight: '600' },
   errorText: { opacity: 0.5 },
+  predictButton: {
+    backgroundColor: '#2563eb',
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  predictButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });
