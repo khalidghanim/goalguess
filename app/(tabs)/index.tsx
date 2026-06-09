@@ -1,8 +1,16 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
+import { Pressable } from 'react-native';
+import { useSession } from '@/hooks/useSession';
 import { MOCK_COMPETITION, MOCK_GROUPS, MOCK_TEAMS, MOCK_VENUES, MOCK_MATCHES_WITH_RELATIONS } from '@/lib/mockData';
 
+const ADMIN_EMAIL = process.env.EXPO_PUBLIC_ADMIN_EMAIL ?? '';
+
 export default function HomeScreen() {
+  const router = useRouter();
+  const { user } = useSession();
+  const isAdmin = ADMIN_EMAIL && user?.email === ADMIN_EMAIL;
+
   const nextMatches = MOCK_MATCHES_WITH_RELATIONS
     .filter((m) => m.status === 'scheduled')
     .slice(0, 3);
@@ -47,6 +55,12 @@ export default function HomeScreen() {
         <Link href="/(tabs)/groups"   style={styles.link}>Group standings →</Link>
         <Link href="/(tabs)/bracket"  style={styles.link}>Knockout bracket →</Link>
       </View>
+
+      {isAdmin && (
+        <Pressable style={styles.adminBtn} onPress={() => router.push('/admin')}>
+          <Text style={styles.adminBtnText}>⚙ Admin panel</Text>
+        </Pressable>
+      )}
     </ScrollView>
   );
 }
@@ -73,6 +87,8 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   statusText: { fontSize: 11, fontWeight: '600', letterSpacing: 0.5 },
+  adminBtn: { alignSelf: 'center', marginTop: 8, marginBottom: 4, paddingHorizontal: 16, paddingVertical: 8, borderWidth: 1, borderColor: '#cbd5e0', borderRadius: 8 },
+  adminBtnText: { fontSize: 12, opacity: 0.6 },
   statsRow: { flexDirection: 'row', gap: 12, marginBottom: 28 },
   statCard: {
     flex: 1,
