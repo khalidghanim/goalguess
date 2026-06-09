@@ -11,6 +11,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="groups"      options={{ title: 'Groups',      tabBarLabel: 'Groups'      }} />
       <Tabs.Screen name="bracket"     options={{ title: 'Bracket',     tabBarLabel: 'Bracket'     }} />
       <Tabs.Screen name="predictions" options={{ title: 'Predictions', tabBarLabel: 'Predictions' }} />
+      <Tabs.Screen name="leagues"     options={{ title: 'Leagues',     tabBarLabel: 'Leagues'     }} />
     </Tabs>
   );
 }

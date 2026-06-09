@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Linking } from 'react-native';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as Sentry from '@sentry/react-native';
@@ -48,6 +49,25 @@ function AuthGate() {
       router.replace('/(tabs)/');
     }
   }, [session, isLoading, segments, router]);
+
+  // Deep link: goalguess://league/join?code=XXXXXX
+  useEffect(() => {
+    function handleUrl(url: string) {
+      try {
+        const parsed = new URL(url);
+        if (parsed.pathname === '/league/join' || parsed.host === 'league') {
+          const code = parsed.searchParams.get('code');
+          if (code && session) router.push(`/league/join?code=${code}`);
+        }
+      } catch {
+        // ignore malformed URLs
+      }
+    }
+
+    Linking.getInitialURL().then((url) => { if (url) handleUrl(url); });
+    const sub = Linking.addEventListener('url', ({ url }) => handleUrl(url));
+    return () => sub.remove();
+  }, [session, router]);
 
   if (isLoading) {
     return <LoadingState message="Loading..." />;
