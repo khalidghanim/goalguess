@@ -5,6 +5,7 @@
  */
 
 import type { Competition, Group, Team, Venue, Match, GroupStanding } from '@/types/models';
+import type { MatchWithRelations, GroupStandingWithTeam } from '@/types/queries';
 
 export const MOCK_COMPETITION: Competition = {
   id: 'a1000000-0000-0000-0000-000000000001',
@@ -168,5 +169,26 @@ export const MOCK_STANDINGS: GroupStanding[] = MOCK_GROUPS.flatMap((group) =>
     created_at: '2025-01-01T00:00:00Z',
   }))
 );
+
+// Joined shapes used by hooks
+const teamById = (id: string): Team =>
+  MOCK_TEAMS.find((t) => t.id === id) ?? MOCK_TEAMS[0];
+const venueById = (id: string | null): Venue | null =>
+  id ? (MOCK_VENUES.find((v) => v.id === id) ?? null) : null;
+const groupById = (id: string | null): Group | null =>
+  id ? (MOCK_GROUPS.find((g) => g.id === id) ?? null) : null;
+
+export const MOCK_MATCHES_WITH_RELATIONS: MatchWithRelations[] = MOCK_MATCHES.map((m) => ({
+  ...m,
+  home_team: teamById(m.home_team_id),
+  away_team: teamById(m.away_team_id),
+  venue: venueById(m.venue_id),
+  group: groupById(m.group_id),
+}));
+
+export const MOCK_STANDINGS_WITH_TEAMS: GroupStandingWithTeam[] = MOCK_STANDINGS.map((s) => ({
+  ...s,
+  team: teamById(s.team_id),
+}));
 
 export const isMockMode = process.env.EXPO_PUBLIC_APP_ENV === 'development';

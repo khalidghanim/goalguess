@@ -1,12 +1,15 @@
 import { Tabs } from 'expo-router';
+import { useMatchRealtime } from '@/hooks/useRealtime';
 
 export default function TabsLayout() {
+  useMatchRealtime();
+
   return (
-    <Tabs>
-      <Tabs.Screen
-        name="index"
-        options={{ title: 'Home' }}
-      />
+    <Tabs screenOptions={{ headerShown: true }}>
+      <Tabs.Screen name="index"    options={{ title: 'Home',     tabBarLabel: 'Home'     }} />
+      <Tabs.Screen name="fixtures" options={{ title: 'Fixtures', tabBarLabel: 'Fixtures' }} />
+      <Tabs.Screen name="groups"   options={{ title: 'Groups',   tabBarLabel: 'Groups'   }} />
+      <Tabs.Screen name="bracket"  options={{ title: 'Bracket',  tabBarLabel: 'Bracket'  }} />
     </Tabs>
   );
 }
