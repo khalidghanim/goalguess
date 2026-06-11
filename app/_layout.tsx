@@ -1,16 +1,24 @@
 import { useEffect } from 'react';
-import { Linking } from 'react-native';
-import { Slot, useRouter, useSegments } from 'expo-router';
+import { Linking, Platform } from 'react-native';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import * as Sentry from '@sentry/react-native';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/authStore';
 import { LoadingState } from '@/components/shared/LoadingState';
+import { useNotifications } from '@/hooks/useNotifications';
+import { Colors } from '@/lib/theme';
 
-Sentry.init({
-  dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
-  enabled: process.env.EXPO_PUBLIC_APP_ENV !== 'development',
-});
+// @sentry/react-native uses native modules — skip initialisation on web
+if (Platform.OS !== 'web') {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const Sentry = require('@sentry/react-native');
+    Sentry.init({
+      dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
+      enabled: process.env.EXPO_PUBLIC_APP_ENV !== 'development',
+    });
+  } catch {}
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -50,8 +58,10 @@ function AuthGate() {
     }
   }, [session, isLoading, segments, router]);
 
-  // Deep link: goalguess://league/join?code=XXXXXX
+  // Deep link: goalguess://league/join?code=XXXXXX  (native only)
   useEffect(() => {
+    if (Platform.OS === 'web') return;
+
     function handleUrl(url: string) {
       try {
         const parsed = new URL(url);
@@ -69,11 +79,38 @@ function AuthGate() {
     return () => sub.remove();
   }, [session, router]);
 
+  useNotifications();
+
   if (isLoading) {
     return <LoadingState message="Loading..." />;
   }
 
-  return <Slot />;
+  const stackHeader = {
+    headerShown: true,
+    headerStyle: { backgroundColor: Colors.card },
+    headerTitleStyle: { fontWeight: '700' as const, fontSize: 17, color: Colors.text },
+    headerTintColor: Colors.primary,
+    headerShadowVisible: false,
+    headerBackTitle: '',
+  };
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="auth" options={{ headerShown: false }} />
+
+      <Stack.Screen name="match/[id]"              options={{ ...stackHeader, title: 'Match Details' }} />
+      <Stack.Screen name="team/[id]"               options={{ ...stackHeader, title: 'Team' }} />
+      <Stack.Screen name="predict/[matchId]"       options={{ ...stackHeader, title: 'Predict Match' }} />
+      <Stack.Screen name="predict-group/[groupId]" options={{ ...stackHeader, title: 'Group Prediction' }} />
+      <Stack.Screen name="tournament-winner"       options={{ ...stackHeader, title: 'Tournament Winner' }} />
+      <Stack.Screen name="league/[id]"             options={{ ...stackHeader, title: 'League' }} />
+      <Stack.Screen name="league/create"           options={{ ...stackHeader, title: 'Create League' }} />
+      <Stack.Screen name="league/join"             options={{ ...stackHeader, title: 'Join League' }} />
+      <Stack.Screen name="admin"                   options={{ ...stackHeader, title: 'Admin' }} />
+      <Stack.Screen name="profile"                 options={{ ...stackHeader, title: 'My Profile' }} />
+    </Stack>
+  );
 }
 
 export default function RootLayout() {

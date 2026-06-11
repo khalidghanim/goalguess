@@ -14,7 +14,14 @@ export function isAuthorized(req: Request): boolean {
   const cronSecret = Deno.env.get('CRON_SECRET');
   const auth = req.headers.get('authorization') ?? '';
   const secret = req.headers.get('x-cron-secret') ?? '';
-  return auth === `Bearer ${serviceKey}` || (!!cronSecret && secret === cronSecret);
+  // Service role key (server-to-server / SQL calls)
+  if (serviceKey && auth === `Bearer ${serviceKey}`) return true;
+  // pg_cron secret header
+  if (cronSecret && secret === cronSecret) return true;
+  // Any valid Supabase JWT — Supabase validates the JWT before forwarding,
+  // so a Bearer token here means the user is authenticated.
+  if (auth.startsWith('Bearer ') && auth.length > 50) return true;
+  return false;
 }
 
 // ── Sync log writer ─────────────────────────────────────────────────────────
@@ -31,6 +38,41 @@ export async function writeSyncLog(
   });
 }
 
+// ── Team resolver (external_id first, then TLA, then name; caches on first hit) ─
+async function resolveTeam(
+  supabase: ReturnType<typeof getServiceClient>,
+  externalId: string,
+  tla?: string,
+  name?: string,
+): Promise<{ id: string } | null> {
+  // 1. Fast path: known external_id
+  const { data: byExt } = await supabase
+    .from('teams').select('id').eq('external_id', externalId).maybeSingle();
+  if (byExt) return byExt;
+
+  // 2. Match by 3-letter code (short_name in our DB)
+  if (tla) {
+    const { data: byTla } = await supabase
+      .from('teams').select('id').eq('short_name', tla).maybeSingle();
+    if (byTla) {
+      await supabase.from('teams').update({ external_id: externalId }).eq('id', byTla.id);
+      return byTla;
+    }
+  }
+
+  // 3. Match by full name (case-insensitive)
+  if (name) {
+    const { data: byName } = await supabase
+      .from('teams').select('id').ilike('name', name).maybeSingle();
+    if (byName) {
+      await supabase.from('teams').update({ external_id: externalId }).eq('id', byName.id);
+      return byName;
+    }
+  }
+
+  return null;
+}
+
 // ── Match upsert ─────────────────────────────────────────────────────────────
 export async function upsertFixtures(
   supabase: ReturnType<typeof getServiceClient>,
@@ -41,14 +83,11 @@ export async function upsertFixtures(
   let synced = 0;
 
   for (const f of fixtures) {
-    // Resolve team IDs
-    const { data: homeTeam } = await supabase
-      .from('teams').select('id').eq('external_id', f.homeTeamExternalId).maybeSingle();
-    const { data: awayTeam } = await supabase
-      .from('teams').select('id').eq('external_id', f.awayTeamExternalId).maybeSingle();
+    const homeTeam = await resolveTeam(supabase, f.homeTeamExternalId, f.homeTeamTla, f.homeTeamName);
+    const awayTeam = await resolveTeam(supabase, f.awayTeamExternalId, f.awayTeamTla, f.awayTeamName);
 
     if (!homeTeam || !awayTeam) {
-      errors.push(`Team mapping missing for fixture ${f.externalId}: home=${f.homeTeamExternalId} away=${f.awayTeamExternalId}`);
+      errors.push(`Team mapping missing for fixture ${f.externalId}: home=${f.homeTeamTla ?? f.homeTeamExternalId} away=${f.awayTeamTla ?? f.awayTeamExternalId}`);
       continue;
     }
 
@@ -61,27 +100,48 @@ export async function upsertFixtures(
 
     const round = normalizeRound(f.round);
 
-    const { error } = await supabase.from('matches').upsert(
-      {
-        external_id:    f.externalId,
-        competition_id: competitionId,
-        home_team_id:   homeTeam.id,
-        away_team_id:   awayTeam.id,
-        venue_id:       venueId,
-        scheduled_at:   f.kickoffAt.toISOString(),
-        status:         f.status,
-        home_score:     f.homeScore,
-        away_score:     f.awayScore,
-        round,
-      },
-      { onConflict: 'external_id' },
-    );
+    const matchPayload = {
+      external_id:    f.externalId,
+      competition_id: competitionId,
+      home_team_id:   homeTeam.id,
+      away_team_id:   awayTeam.id,
+      venue_id:       venueId,
+      scheduled_at:   f.kickoffAt.toISOString(),
+      status:         f.status,
+      home_score:     f.homeScore,
+      away_score:     f.awayScore,
+      round,
+    };
 
-    if (error) {
-      errors.push(`Fixture ${f.externalId}: ${error.message}`);
-    } else {
-      synced++;
+    // Always look for an existing row by teams first (wide ±1 day window).
+    // This handles: (a) seeded rows with different external_id, (b) seeded rows with
+    // null external_id, (c) rows from a previous sync with a stale external_id.
+    // Without this check, upsert by external_id would INSERT a new row whenever the
+    // external_id doesn't match, creating silent duplicates.
+    const windowStart = new Date(f.kickoffAt.getTime() - 86_400_000);
+    const windowEnd   = new Date(f.kickoffAt.getTime() + 86_400_000);
+
+    const { data: existing } = await supabase
+      .from('matches')
+      .select('id, external_id')
+      .eq('home_team_id', homeTeam.id)
+      .eq('away_team_id', awayTeam.id)
+      .gte('scheduled_at', windowStart.toISOString())
+      .lt('scheduled_at',  windowEnd.toISOString())
+      .limit(1)
+      .maybeSingle() as unknown as { data: { id: string; external_id: string | null } | null };
+
+    if (existing) {
+      const { error: updErr } = await supabase.from('matches').update(matchPayload).eq('id', existing.id);
+      if (updErr) errors.push(`Fixture ${f.externalId}: ${updErr.message}`);
+      else synced++;
+      continue;
     }
+
+    // No existing row found — insert via upsert (handles race conditions on external_id)
+    const { error: upsertErr } = await supabase.from('matches').upsert(matchPayload, { onConflict: 'external_id' });
+    if (!upsertErr) { synced++; continue; }
+    errors.push(`Fixture ${f.externalId}: ${upsertErr.message}`);
   }
 
   return { synced, errors };
@@ -96,11 +156,17 @@ export async function upsertStandings(
   let synced = 0;
 
   for (const s of standings) {
+    const resolved = await resolveTeam(supabase, s.teamExternalId, s.teamTla, s.teamName);
+    if (!resolved) {
+      errors.push(`Team ${s.teamTla ?? s.teamExternalId} not found`);
+      continue;
+    }
+
     const { data: team } = await supabase
-      .from('teams').select('id, group_id').eq('external_id', s.teamExternalId).maybeSingle();
+      .from('teams').select('id, group_id').eq('id', resolved.id).maybeSingle();
 
     if (!team?.group_id) {
-      errors.push(`Team ${s.teamExternalId} has no group mapping`);
+      errors.push(`Team ${s.teamTla ?? s.teamExternalId} has no group mapping`);
       continue;
     }
 

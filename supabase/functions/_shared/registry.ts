@@ -1,5 +1,7 @@
 import type { FootballDataProvider } from './types.ts';
 import { ApiFootballProvider } from './api-football.ts';
+import { FootballDataOrgProvider } from './football-data-org.ts';
+import { EspnProvider } from './espn.ts';
 
 export class FootballDataProviderRegistry {
   private providers = new Map<string, FootballDataProvider>();
@@ -27,7 +29,7 @@ export class FootballDataProviderRegistry {
       const health = await p.healthCheck().catch(() => ({ healthy: false }));
       if (health.healthy) return p;
     }
-    return this.getActive(); // fallback to active even if unhealthy
+    return this.getActive();
   }
 }
 
@@ -35,14 +37,22 @@ export class FootballDataProviderRegistry {
 export function buildRegistry(): FootballDataProviderRegistry {
   const registry = new FootballDataProviderRegistry();
 
-  const apiKey = Deno.env.get('FOOTBALL_API_KEY');
-  if (apiKey) registry.register(new ApiFootballProvider(apiKey));
+  // ESPN is always available — no API key required
+  registry.register(new EspnProvider());
 
-  const active = Deno.env.get('ACTIVE_FOOTBALL_PROVIDER') ?? 'api-football';
+  const apifootballKey = Deno.env.get('FOOTBALL_API_KEY');
+  if (apifootballKey) registry.register(new ApiFootballProvider(apifootballKey));
+
+  const fdorgKey = Deno.env.get('FOOTBALL_DATA_ORG_KEY');
+  if (fdorgKey) registry.register(new FootballDataOrgProvider(fdorgKey));
+
+  const active = Deno.env.get('ACTIVE_FOOTBALL_PROVIDER') ?? 'espn';
+
   try {
     registry.setActive(active);
   } catch {
-    // If provider not registered (missing API key), keep empty
+    // Explicit provider not registered — fall back to ESPN
+    registry.setActive('espn');
   }
 
   return registry;

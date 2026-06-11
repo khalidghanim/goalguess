@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { hapticNotify, Notify } from '@/lib/haptics';
 import { useMatch } from '@/hooks/useMatches';
 import { useMyPrediction, useUpsertPrediction } from '@/hooks/usePredictions';
 import { useCountdown } from '@/hooks/useCountdown';
@@ -79,15 +80,18 @@ export default function PredictScreen() {
     const home = parseInt(homeScore, 10);
     const away = parseInt(awayScore, 10);
     if (isNaN(home) || isNaN(away)) {
+      hapticNotify(Notify.Error);
       Alert.alert('Invalid score', 'Please enter a valid score for both teams.');
       return;
     }
     try {
       await upsert({ matchId, homeScore: home, awayScore: away });
+      hapticNotify(Notify.Success);
       Alert.alert('Saved', 'Your prediction has been saved.', [
         { text: 'OK', onPress: () => router.back() },
       ]);
     } catch (err) {
+      hapticNotify(Notify.Error);
       Alert.alert('Error', err instanceof Error ? err.message : 'Failed to save prediction.');
     }
   }

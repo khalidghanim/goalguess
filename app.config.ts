@@ -27,7 +27,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     predictiveBackGestureEnabled: false,
   },
   web: {
+    bundler: 'metro',
+    output: 'single',
     favicon: './assets/favicon.png',
+    name: 'GoalGuess',
+    shortName: 'GoalGuess',
+    description: 'Predict match scores, compete in leagues and follow the 2026 FIFA World Cup.',
+    themeColor: '#1A56DB',
+    backgroundColor: '#F8FAFC',
   },
   plugins: [
     'expo-router',

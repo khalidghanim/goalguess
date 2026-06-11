@@ -11,7 +11,7 @@ Deno.serve(async (req) => {
     const registry = buildRegistry();
     const provider = registry.getActive();
 
-    const competitionExtId = Deno.env.get('FOOTBALL_WC_LEAGUE_ID') ?? '1';
+    const competitionExtId = Deno.env.get('FOOTBALL_WC_LEAGUE_ID') ?? 'WC';
     const season = parseInt(Deno.env.get('FOOTBALL_WC_SEASON') ?? '2026', 10);
 
     const standings = await provider.getStandings(competitionExtId, season);

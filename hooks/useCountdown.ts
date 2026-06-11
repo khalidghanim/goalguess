@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 
-interface Countdown {
+export interface Countdown {
   days: number;
   hours: number;
   minutes: number;
@@ -9,7 +9,7 @@ interface Countdown {
   formatted: string;
 }
 
-function compute(targetDate: string): Countdown {
+export function computeCountdown(targetDate: string): Countdown {
   const diff = new Date(targetDate).getTime() - Date.now();
 
   if (diff <= 0) {
@@ -30,11 +30,11 @@ function compute(targetDate: string): Countdown {
 }
 
 export function useCountdown(targetDate: string): Countdown {
-  const [state, setState] = useState(() => compute(targetDate));
+  const [state, setState] = useState(() => computeCountdown(targetDate));
 
   useEffect(() => {
     if (state.expired) return;
-    const id = setInterval(() => setState(compute(targetDate)), 1_000);
+    const id = setInterval(() => setState(computeCountdown(targetDate)), 1_000);
     return () => clearInterval(id);
   }, [targetDate, state.expired]);
 

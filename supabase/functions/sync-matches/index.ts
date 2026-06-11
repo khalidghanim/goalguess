@@ -11,7 +11,7 @@ Deno.serve(async (req) => {
     const registry = buildRegistry();
     const provider = registry.getActive();
 
-    const competitionExtId = Deno.env.get('FOOTBALL_WC_LEAGUE_ID') ?? '1';
+    const competitionExtId = Deno.env.get('FOOTBALL_WC_LEAGUE_ID') ?? 'WC';
     const season = parseInt(Deno.env.get('FOOTBALL_WC_SEASON') ?? '2026', 10);
 
     // Resolve internal competition ID
@@ -35,6 +35,26 @@ Deno.serve(async (req) => {
     });
 
     const { synced, errors } = await upsertFixtures(supabase, fixtures, competition.id);
+
+    // Fire deadline notifications for matches kicking off in 90–150 minutes
+    const windowStart = new Date(Date.now() + 90  * 60_000).toISOString();
+    const windowEnd   = new Date(Date.now() + 150 * 60_000).toISOString();
+    const { data: upcoming } = await supabase
+      .from('matches').select('id')
+      .eq('status', 'scheduled')
+      .gte('scheduled_at', windowStart)
+      .lte('scheduled_at', windowEnd) as unknown as { data: { id: string }[] | null };
+
+    const baseUrl    = Deno.env.get('SUPABASE_URL')!;
+    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    for (const m of upcoming ?? []) {
+      fetch(`${baseUrl}/functions/v1/send-notifications`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${serviceKey}` },
+        body: JSON.stringify({ type: 'deadline', entityId: m.id }),
+      }).catch(() => {});
+    }
+
     const result = { source: 'sync-matches', entityType: 'matches', recordsSynced: synced, errors, durationMs: Date.now() - start };
     await writeSyncLog(supabase, result);
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  InteractionManager,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -30,9 +31,16 @@ export default function CreateLeagueScreen() {
     try {
       const league = await create({ name: trimmed, isPublic });
       Alert.alert(
-        'League created!',
+        'League created! 🎉',
         `Share this code with friends:\n\n${league.join_code}`,
-        [{ text: 'Open league', onPress: () => router.replace(`/league/${league.id}`) }],
+        [{
+          text: 'Open league',
+          onPress: () => {
+            InteractionManager.runAfterInteractions(() => {
+              router.replace(`/league/${league.id}`);
+            });
+          },
+        }],
       );
     } catch (err) {
       Alert.alert('Error', err instanceof Error ? err.message : 'Failed to create league.');

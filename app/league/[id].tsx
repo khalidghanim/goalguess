@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { hapticImpact, hapticNotify, Impact } from '@/lib/haptics';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLeague, useLeaderboard, useLeaveLeague } from '@/hooks/useLeagues';
 import { useSession } from '@/hooks/useSession';
@@ -75,12 +76,23 @@ export default function LeagueDetailScreen() {
     };
   }, [id, queryClient]);
 
+  const [codeCopied, setCodeCopied] = useState(false);
+
   async function handleShare() {
     if (!league) return;
+    hapticImpact(Impact.Medium);
     await Share.share({
-      message: `Join my GoalGuess league "${league.name}"!\n\nCode: ${league.join_code}\n\nDownload the app and enter the code to compete.`,
+      message: `Join my GoalGuess league "${league.name}"!\n\nCode: ${league.join_code}\n\nDownload GoalGuess and enter the code to compete.`,
       url: `goalguess://league/join?code=${league.join_code}`,
     });
+  }
+
+  async function handleCopyCode() {
+    if (!league) return;
+    hapticImpact(Impact.Light);
+    await Share.share({ message: league.join_code });
+    setCodeCopied(true);
+    setTimeout(() => setCodeCopied(false), 2000);
   }
 
   function handleLeave() {
@@ -129,11 +141,11 @@ export default function LeagueDetailScreen() {
       </View>
 
       {/* Join code */}
-      <View style={styles.codeCard}>
+      <Pressable style={styles.codeCard} onPress={handleCopyCode} accessibilityRole="button" accessibilityLabel={`Join code ${league.join_code}. Tap to copy.`}>
         <Text style={styles.codeLabel}>Join code</Text>
         <Text style={styles.code}>{league.join_code}</Text>
-        <Text style={styles.codeHint}>Share this code so friends can join</Text>
-      </View>
+        <Text style={styles.codeHint}>{codeCopied ? '✓ Copied!' : 'Tap to copy · share with friends'}</Text>
+      </Pressable>
 
       {/* Your position */}
       {myEntry && (

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { isMockMode, MOCK_TEAMS, MOCK_GROUPS, MOCK_MATCHES_WITH_RELATIONS } from '@/lib/mockData';
+import type { Team } from '@/types/models';
 import type { TeamWithGroup } from '@/types/queries';
 import type { MatchWithRelations } from '@/types/queries';
 
@@ -28,6 +29,22 @@ export function useTeam(id: string) {
       return data as unknown as TeamWithGroup;
     },
     enabled: !!id,
+  });
+}
+
+export function useAllTeams() {
+  return useQuery<Team[]>({
+    queryKey: ['teams-all'],
+    queryFn: async () => {
+      if (isMockMode) return MOCK_TEAMS;
+      const { data, error } = await supabase
+        .from('teams')
+        .select('id, name, short_name, flag_url, group_id, created_at')
+        .not('group_id', 'is', null)
+        .order('name', { ascending: true });
+      if (error) throw error;
+      return data ?? [];
+    },
   });
 }
 

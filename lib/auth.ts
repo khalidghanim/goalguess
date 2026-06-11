@@ -1,13 +1,29 @@
-import * as AppleAuthentication from 'expo-apple-authentication';
-import * as WebBrowser from 'expo-web-browser';
-import * as Linking from 'expo-linking';
 import { Platform } from 'react-native';
 import { supabase } from '@/lib/supabase';
 
-WebBrowser.maybeCompleteAuthSession();
+// ─── Phone OTP ────────────────────────────────────────────────────────────────
+
+export async function signInWithPhone(phone: string): Promise<{ error: string | null }> {
+  const { error } = await supabase.auth.signInWithOtp({ phone });
+  return { error: error?.message ?? null };
+}
+
+export async function verifyPhoneOtp(phone: string, token: string): Promise<{ error: string | null }> {
+  const { error } = await supabase.auth.verifyOtp({ phone, token, type: 'sms' });
+  return { error: error?.message ?? null };
+}
+
+// Apple Sign-In is only available on native iOS
+export const isAppleAuthAvailable = Platform.OS === 'ios';
+
+// ─── Apple Sign-In (iOS native only) ─────────────────────────────────────────
 
 export async function signInWithApple(): Promise<{ error: string | null }> {
+  if (Platform.OS !== 'ios') return { error: 'Apple Sign-In is only available on iOS.' };
+
   try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const AppleAuthentication = require('expo-apple-authentication');
     const credential = await AppleAuthentication.signInAsync({
       requestedScopes: [
         AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
@@ -33,16 +49,34 @@ export async function signInWithApple(): Promise<{ error: string | null }> {
   }
 }
 
+// ─── Google Sign-In ───────────────────────────────────────────────────────────
+
 export async function signInWithGoogle(): Promise<{ error: string | null }> {
   try {
-    const redirectTo = Linking.createURL('/auth/callback');
+    if (Platform.OS === 'web') {
+      // On web, Supabase redirects the browser to Google and back to /auth/callback.
+      // detectSessionInUrl:true in supabase.ts picks up the auth code automatically.
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+      return { error: error?.message ?? null };
+    }
 
+    // Native: open an in-app browser session, then exchange the auth code
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const WebBrowser = require('expo-web-browser');
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const Linking = require('expo-linking');
+
+    WebBrowser.maybeCompleteAuthSession();
+
+    const redirectTo = Linking.createURL('/auth/callback');
     const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: {
-        redirectTo,
-        skipBrowserRedirect: true,
-      },
+      options: { redirectTo, skipBrowserRedirect: true },
     });
 
     if (oauthError || !data.url) {
@@ -50,10 +84,7 @@ export async function signInWithGoogle(): Promise<{ error: string | null }> {
     }
 
     const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-
-    if (result.type !== 'success') {
-      return { error: null }; // user dismissed — not an error
-    }
+    if (result.type !== 'success') return { error: null }; // user dismissed
 
     const { error: sessionError } = await supabase.auth.exchangeCodeForSession(result.url);
     return { error: sessionError?.message ?? null };
@@ -61,5 +92,3 @@ export async function signInWithGoogle(): Promise<{ error: string | null }> {
     return { error: err instanceof Error ? err.message : 'Google sign-in failed.' };
   }
 }
-
-export const isAppleAuthAvailable = Platform.OS === 'ios';

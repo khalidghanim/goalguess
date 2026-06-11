@@ -10,10 +10,12 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
 import { supabase } from '@/lib/supabase';
-import { signInWithApple, signInWithGoogle, isAppleAuthAvailable } from '@/lib/auth';
+import { signInWithGoogle } from '@/lib/auth';
 
 const loginSchema = z.object({
   email: z.email('Invalid email address'),
@@ -23,10 +25,12 @@ const loginSchema = z.object({
 type FieldErrors = Partial<Record<'email' | 'password', string>>;
 
 export default function LoginScreen() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [socialLoading, setSocialLoading] = useState<'apple' | 'google' | null>(null);
+  const [socialLoading, setSocialLoading] = useState<'google' | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
 
   async function handleLogin() {
@@ -50,13 +54,6 @@ export default function LoginScreen() {
     if (error) Alert.alert('Sign in failed', error.message);
   }
 
-  async function handleApple() {
-    setSocialLoading('apple');
-    const { error } = await signInWithApple();
-    setSocialLoading(null);
-    if (error) Alert.alert('Apple sign-in failed', error);
-  }
-
   async function handleGoogle() {
     setSocialLoading('google');
     const { error } = await signInWithGoogle();
@@ -71,23 +68,11 @@ export default function LoginScreen() {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <View style={styles.inner}>
+      <View style={[styles.inner, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]}>
         <Text style={styles.title}>GoalGuess</Text>
         <Text style={styles.subtitle}>Sign in to your account</Text>
 
-        {/* Social auth */}
-        {isAppleAuthAvailable && (
-          <Pressable
-            style={[styles.socialButton, busy && styles.buttonDisabled]}
-            onPress={handleApple}
-            disabled={busy}
-          >
-            {socialLoading === 'apple'
-              ? <ActivityIndicator />
-              : <Text style={styles.socialButtonText}>Continue with Apple</Text>}
-          </Pressable>
-        )}
-
+        {/* Social / phone auth */}
         <Pressable
           style={[styles.socialButton, busy && styles.buttonDisabled]}
           onPress={handleGoogle}
@@ -96,6 +81,15 @@ export default function LoginScreen() {
           {socialLoading === 'google'
             ? <ActivityIndicator />
             : <Text style={styles.socialButtonText}>Continue with Google</Text>}
+        </Pressable>
+
+        <Pressable
+          style={[styles.socialButton, busy && styles.buttonDisabled]}
+          onPress={() => router.push('/auth/phone')}
+          disabled={busy}
+        >
+          <Ionicons name="phone-portrait-outline" size={18} color="#555" style={{ marginRight: 8 }} />
+          <Text style={styles.socialButtonText}>Continue with Phone</Text>
         </Pressable>
 
         <View style={styles.divider}>
@@ -158,7 +152,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     paddingHorizontal: 24,
-    paddingBottom: 40,
   },
   title: {
     fontSize: 32,
@@ -179,7 +172,10 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     alignItems: 'center',
     marginBottom: 12,
+    flexDirection: 'row',
+    justifyContent: 'center',
   },
+
   socialButtonText: {
     fontSize: 15,
     fontWeight: '500',

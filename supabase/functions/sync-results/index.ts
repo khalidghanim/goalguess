@@ -27,14 +27,26 @@ Deno.serve(async (req) => {
         const result = await provider.getResult(match.external_id);
         if (!result) continue;
 
+        const newStatus = result.homeScore !== null ? 'finished' : match.status;
         const { error } = await supabase.from('matches').update({
-          status:      result.homeScore !== null ? 'finished' : match.status,
-          home_score:  result.homeScore,
-          away_score:  result.awayScore,
+          status:     newStatus,
+          home_score: result.homeScore,
+          away_score: result.awayScore,
         }).eq('id', match.id);
 
         if (error) throw error;
         synced++;
+
+        // Fire result notification when a match transitions to finished
+        if (newStatus === 'finished' && match.status !== 'finished') {
+          const baseUrl = Deno.env.get('SUPABASE_URL')!;
+          const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+          fetch(`${baseUrl}/functions/v1/send-notifications`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${serviceKey}` },
+            body: JSON.stringify({ type: 'result', entityId: match.id }),
+          }).catch(() => {}); // fire-and-forget
+        }
       } catch (err) {
         errors.push(`Match ${match.external_id}: ${err instanceof Error ? err.message : String(err)}`);
       }

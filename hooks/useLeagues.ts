@@ -119,6 +119,8 @@ export function useLeaderboard(leagueId: string) {
 
 // ─── Mutations ───────────────────────────────────────────────────────────────
 
+const COMPETITION_ID = 'a1000000-0000-0000-0000-000000000001';
+
 export function useCreateLeague() {
   const queryClient = useQueryClient();
   const { user } = useSession();
@@ -127,39 +129,39 @@ export function useCreateLeague() {
     mutationFn: async ({ name, isPublic }: { name: string; isPublic: boolean }) => {
       if (!user) throw new Error('Not authenticated');
 
-      // Generate join code via DB function
-      const { data: codeData, error: codeError } = await supabase
+      // Generate a unique join code via DB function
+      const { data: join_code, error: codeError } = await supabase
         .rpc('fn_generate_join_code');
-      if (codeError) throw codeError;
-      const join_code = codeData as string;
+      if (codeError) throw new Error(`Failed to generate join code: ${codeError.message}`);
+      if (!join_code) throw new Error('Join code generation returned empty');
 
-      // Get competition id
-      const { data: comp } = await (supabase.from('competitions') as ReturnType<typeof supabase.from>)
-        .select('id')
-        .limit(1)
-        .single() as unknown as { data: { id: string } | null };
-
-      const { data: league, error } = await (supabase.from('leagues') as ReturnType<typeof supabase.from>)
+      // Insert the league; competition_id is always the WC2026 competition
+      const { data: league, error: leagueError } = await (supabase as any)
+        .from('leagues')
         .insert({
           name,
           owner_id: user.id,
-          competition_id: comp?.id,
+          competition_id: COMPETITION_ID,
           join_code,
           is_public: isPublic,
         })
         .select()
         .single();
-      if (error) throw error;
+      if (leagueError) throw new Error(`Failed to create league: ${leagueError.message}`);
 
-      const createdLeague = league as unknown as League;
+      const createdLeague = league as League;
 
-      // Auto-join as owner
-      await (supabase.from('league_members') as ReturnType<typeof supabase.from>)
+      // Auto-join owner as first member
+      const { error: joinError } = await (supabase as any)
+        .from('league_members')
         .insert({ league_id: createdLeague.id, user_id: user.id });
+      if (joinError) throw new Error(`Failed to join league: ${joinError.message}`);
 
       return createdLeague;
     },
-    onSuccess: () => {
+    onSuccess: (league) => {
+      // Pre-seed cache so league/[id] renders instantly without a loading flash
+      queryClient.setQueryData(['league', league.id], league);
       queryClient.invalidateQueries({ queryKey: ['leagues', 'mine'] });
     },
   });
@@ -172,9 +174,10 @@ export function useJoinLeague() {
   return useMutation({
     mutationFn: async (leagueId: string) => {
       if (!user) throw new Error('Not authenticated');
-      const { error } = await (supabase.from('league_members') as ReturnType<typeof supabase.from>)
+      const { error } = await (supabase as any)
+        .from('league_members')
         .insert({ league_id: leagueId, user_id: user.id });
-      if (error) throw error;
+      if (error) throw new Error(error.message);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leagues', 'mine'] });

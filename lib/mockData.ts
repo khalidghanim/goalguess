@@ -23,44 +23,62 @@ export const MOCK_GROUPS: Group[] = Array.from({ length: 12 }, (_, i) => ({
   created_at: '2025-01-01T00:00:00Z',
 }));
 
+// Venue IDs: d1000000-0000-0000-0000-000000000001 … 000016 (match migration 009)
+function vId(n: number): string {
+  return `d1000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
+}
+
 export const MOCK_VENUES: Venue[] = [
-  { id: 'v001', name: 'MetLife Stadium',         city: 'East Rutherford', country: 'USA',    capacity: 82500, created_at: '2025-01-01T00:00:00Z' },
-  { id: 'v002', name: 'AT&T Stadium',             city: 'Arlington',       country: 'USA',    capacity: 80000, created_at: '2025-01-01T00:00:00Z' },
-  { id: 'v003', name: 'SoFi Stadium',             city: 'Inglewood',       country: 'USA',    capacity: 70240, created_at: '2025-01-01T00:00:00Z' },
-  { id: 'v004', name: "Levi's Stadium",           city: 'Santa Clara',     country: 'USA',    capacity: 68500, created_at: '2025-01-01T00:00:00Z' },
-  { id: 'v005', name: 'Arrowhead Stadium',        city: 'Kansas City',     country: 'USA',    capacity: 76416, created_at: '2025-01-01T00:00:00Z' },
-  { id: 'v006', name: 'Allegiant Stadium',        city: 'Las Vegas',       country: 'USA',    capacity: 65000, created_at: '2025-01-01T00:00:00Z' },
-  { id: 'v007', name: 'Lincoln Financial Field',  city: 'Philadelphia',    country: 'USA',    capacity: 69796, created_at: '2025-01-01T00:00:00Z' },
-  { id: 'v008', name: 'Lumen Field',              city: 'Seattle',         country: 'USA',    capacity: 68740, created_at: '2025-01-01T00:00:00Z' },
-  { id: 'v009', name: 'Hard Rock Stadium',        city: 'Miami Gardens',   country: 'USA',    capacity: 64767, created_at: '2025-01-01T00:00:00Z' },
-  { id: 'v010', name: 'Mercedes-Benz Stadium',    city: 'Atlanta',         country: 'USA',    capacity: 71000, created_at: '2025-01-01T00:00:00Z' },
-  { id: 'v011', name: 'Gillette Stadium',         city: 'Foxborough',      country: 'USA',    capacity: 65878, created_at: '2025-01-01T00:00:00Z' },
-  { id: 'v012', name: 'BC Place',                 city: 'Vancouver',       country: 'Canada', capacity: 54500, created_at: '2025-01-01T00:00:00Z' },
-  { id: 'v013', name: 'BMO Field',                city: 'Toronto',         country: 'Canada', capacity: 30000, created_at: '2025-01-01T00:00:00Z' },
-  { id: 'v014', name: 'Estadio Azteca',           city: 'Mexico City',     country: 'Mexico', capacity: 87523, created_at: '2025-01-01T00:00:00Z' },
-  { id: 'v015', name: 'Estadio BBVA',             city: 'Monterrey',       country: 'Mexico', capacity: 53500, created_at: '2025-01-01T00:00:00Z' },
-  { id: 'v016', name: 'Estadio Akron',            city: 'Guadalajara',     country: 'Mexico', capacity: 49850, created_at: '2025-01-01T00:00:00Z' },
+  { id: vId(1),  name: 'MetLife Stadium',         city: 'East Rutherford', country: 'USA',    capacity: 82500, created_at: '2025-01-01T00:00:00Z' },
+  { id: vId(2),  name: 'AT&T Stadium',             city: 'Arlington',       country: 'USA',    capacity: 80000, created_at: '2025-01-01T00:00:00Z' },
+  { id: vId(3),  name: 'SoFi Stadium',             city: 'Inglewood',       country: 'USA',    capacity: 70240, created_at: '2025-01-01T00:00:00Z' },
+  { id: vId(4),  name: "Levi's Stadium",           city: 'Santa Clara',     country: 'USA',    capacity: 68500, created_at: '2025-01-01T00:00:00Z' },
+  { id: vId(5),  name: 'GEHA Field at Arrowhead Stadium', city: 'Kansas City', country: 'USA',    capacity: 76416, created_at: '2025-01-01T00:00:00Z' },
+  { id: vId(6),  name: 'NRG Stadium',              city: 'Houston',         country: 'USA',    capacity: 72220, created_at: '2025-01-01T00:00:00Z' },
+  { id: vId(7),  name: 'Lincoln Financial Field',  city: 'Philadelphia',    country: 'USA',    capacity: 69796, created_at: '2025-01-01T00:00:00Z' },
+  { id: vId(8),  name: 'Lumen Field',              city: 'Seattle',         country: 'USA',    capacity: 68740, created_at: '2025-01-01T00:00:00Z' },
+  { id: vId(9),  name: 'Hard Rock Stadium',        city: 'Miami Gardens',   country: 'USA',    capacity: 64767, created_at: '2025-01-01T00:00:00Z' },
+  { id: vId(10), name: 'Mercedes-Benz Stadium',    city: 'Atlanta',         country: 'USA',    capacity: 71000, created_at: '2025-01-01T00:00:00Z' },
+  { id: vId(11), name: 'Gillette Stadium',         city: 'Foxborough',      country: 'USA',    capacity: 65878, created_at: '2025-01-01T00:00:00Z' },
+  { id: vId(12), name: 'BC Place',                 city: 'Vancouver',       country: 'Canada', capacity: 54500, created_at: '2025-01-01T00:00:00Z' },
+  { id: vId(13), name: 'BMO Field',                city: 'Toronto',         country: 'Canada', capacity: 30000, created_at: '2025-01-01T00:00:00Z' },
+  { id: vId(14), name: 'Estadio Banorte',           city: 'Monterrey',       country: 'Mexico', capacity: 35000, created_at: '2025-01-01T00:00:00Z' },
+  { id: vId(15), name: 'Estadio BBVA',             city: 'Monterrey',       country: 'Mexico', capacity: 53500, created_at: '2025-01-01T00:00:00Z' },
+  { id: vId(16), name: 'Estadio Akron',            city: 'Guadalajara',     country: 'Mexico', capacity: 49850, created_at: '2025-01-01T00:00:00Z' },
 ];
 
-// 48 teams — one per slot across groups A–L (4 per group)
+// 48 teams — order matches DB IDs c…001–048 from migration 011
 const TEAM_DATA: [string, string, string][] = [
-  // [name, short_name, groupIndex (0-based)]
-  ['United States', 'USA', '0'], ['Panama', 'PAN', '0'], ['Albania', 'ALB', '0'], ['Ukraine', 'UKR', '0'],
-  ['Argentina', 'ARG', '1'], ['Chile', 'CHI', '1'], ['Peru', 'PER', '1'], ['Kenya', 'KEN', '1'],
-  ['Mexico', 'MEX', '2'], ['Qatar', 'QAT', '2'], ['Malaysia', 'MAS', '2'], ['DR Congo', 'COD', '2'],
-  ['England', 'ENG', '3'], ['Senegal', 'SEN', '3'], ['Switzerland', 'SUI', '3'], ['Ethiopia', 'ETH', '3'],
-  ['Spain', 'ESP', '4'], ['Cameroon', 'CMR', '4'], ['South Korea', 'KOR', '4'], ['Netherlands', 'NED', '4'],
-  ['Brazil', 'BRA', '5'], ['Japan', 'JPN', '5'], ['Germany', 'GER', '5'], ['Paraguay', 'PAR', '5'],
-  ['Portugal', 'POR', '6'], ['Iran', 'IRN', '6'], ['Colombia', 'COL', '6'], ['Botswana', 'BOT', '6'],
-  ['France', 'FRA', '7'], ['Iceland', 'ISL', '7'], ['Uruguay', 'URU', '7'], ['Tanzania', 'TAN', '7'],
-  ['Belgium', 'BEL', '8'], ['Egypt', 'EGY', '8'], ['New Zealand', 'NZL', '8'], ['Saudi Arabia', 'KSA', '8'],
-  ['Morocco', 'MAR', '9'], ['Serbia', 'SRB', '9'], ['Costa Rica', 'CRC', '9'], ['Indonesia', 'IDN', '9'],
-  ['Croatia', 'CRO', '10'], ['Australia', 'AUS', '10'], ['Bolivia', 'BOL', '10'], ['Nigeria', 'NGA', '10'],
-  ['Italy', 'ITA', '11'], ['Ecuador', 'ECU', '11'], ['Venezuela', 'VEN', '11'], ['Slovakia', 'SVK', '11'],
+  // [name, short_name, groupIndex (0-based A=0 … L=11)]
+  // Group A
+  ['Mexico', 'MEX', '0'], ['Czechia', 'CZE', '0'], ['South Korea', 'KOR', '0'], ['South Africa', 'RSA', '0'],
+  // Group B
+  ['Canada', 'CAN', '1'], ['Bosnia-Herzegovina', 'BIH', '1'], ['Switzerland', 'SUI', '1'], ['Qatar', 'QAT', '1'],
+  // Group C
+  ['Brazil', 'BRA', '2'], ['Scotland', 'SCO', '2'], ['Haiti', 'HAI', '2'], ['Morocco', 'MAR', '2'],
+  // Group D
+  ['Paraguay', 'PAR', '3'], ['Türkiye', 'TUR', '3'], ['Australia', 'AUS', '3'], ['United States', 'USA', '3'],
+  // Group E
+  ['Ecuador', 'ECU', '4'], ['Germany', 'GER', '4'], ['Ivory Coast', 'CIV', '4'], ['Curaçao', 'CUW', '4'],
+  // Group F
+  ['Netherlands', 'NED', '5'], ['Sweden', 'SWE', '5'], ['Japan', 'JPN', '5'], ['Tunisia', 'TUN', '5'],
+  // Group G
+  ['Belgium', 'BEL', '6'], ['Iran', 'IRN', '6'], ['Egypt', 'EGY', '6'], ['New Zealand', 'NZL', '6'],
+  // Group H
+  ['Spain', 'ESP', '7'], ['Uruguay', 'URU', '7'], ['Saudi Arabia', 'KSA', '7'], ['Cape Verde', 'CPV', '7'],
+  // Group I
+  ['Norway', 'NOR', '8'], ['France', 'FRA', '8'], ['Senegal', 'SEN', '8'], ['Iraq', 'IRQ', '8'],
+  // Group J
+  ['Argentina', 'ARG', '9'], ['Austria', 'AUT', '9'], ['Algeria', 'ALG', '9'], ['Jordan', 'JOR', '9'],
+  // Group K
+  ['Colombia', 'COL', '10'], ['Portugal', 'POR', '10'], ['Uzbekistan', 'UZB', '10'], ['Congo DR', 'COD', '10'],
+  // Group L
+  ['England', 'ENG', '11'], ['Croatia', 'CRO', '11'], ['Panama', 'PAN', '11'], ['Ghana', 'GHA', '11'],
 ];
 
+// Team IDs: c1000000-0000-0000-0000-000000000001 … 000048 (match migration 009)
 export const MOCK_TEAMS: Team[] = TEAM_DATA.map(([name, short_name, groupIdx], i) => ({
-  id: `t${String(i + 1).padStart(3, '0')}`,
+  id: `c1000000-0000-0000-0000-${String(i + 1).padStart(12, '0')}`,
   name,
   short_name,
   flag_url: null,
@@ -73,14 +91,22 @@ export function getTeamsByGroup(groupId: string): Team[] {
   return MOCK_TEAMS.filter((t) => t.group_id === groupId);
 }
 
-// Sample group-stage matches (first 8 — enough to populate a UI)
+// Match IDs mirror migration 010 (f1000000-…) so dev mode stays in sync with DB
+function mId(n: number): string {
+  return `f1000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
+}
+function tId(n: number): string {
+  return `c1000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
+}
+
+// Sample group-stage matches — mirrors migration 011 (enough to populate a UI)
 export const MOCK_MATCHES: Match[] = [
   {
-    id: 'm001',
+    id: mId(1),
     competition_id: MOCK_COMPETITION.id,
-    home_team_id: 't001', // USA
-    away_team_id: 't002', // Panama
-    venue_id: 'v001',
+    home_team_id: tId(1),  // Mexico
+    away_team_id: tId(4),  // South Africa
+    venue_id: vId(14),
     group_id: MOCK_GROUPS[0].id,
     round: 'group',
     scheduled_at: '2026-06-11T19:00:00Z',
@@ -91,14 +117,14 @@ export const MOCK_MATCHES: Match[] = [
     created_at: '2025-01-01T00:00:00Z',
   },
   {
-    id: 'm002',
+    id: mId(2),
     competition_id: MOCK_COMPETITION.id,
-    home_team_id: 't003', // Albania
-    away_team_id: 't004', // Ukraine
-    venue_id: 'v014',
+    home_team_id: tId(3),  // South Korea
+    away_team_id: tId(2),  // Czechia
+    venue_id: vId(16),
     group_id: MOCK_GROUPS[0].id,
     round: 'group',
-    scheduled_at: '2026-06-11T22:00:00Z',
+    scheduled_at: '2026-06-12T02:00:00Z',
     status: 'scheduled',
     home_score: null,
     away_score: null,
@@ -106,11 +132,11 @@ export const MOCK_MATCHES: Match[] = [
     created_at: '2025-01-01T00:00:00Z',
   },
   {
-    id: 'm003',
+    id: mId(3),
     competition_id: MOCK_COMPETITION.id,
-    home_team_id: 't005', // Argentina
-    away_team_id: 't006', // Chile
-    venue_id: 'v002',
+    home_team_id: tId(5),  // Canada
+    away_team_id: tId(6),  // Bosnia-Herzegovina
+    venue_id: vId(13),
     group_id: MOCK_GROUPS[1].id,
     round: 'group',
     scheduled_at: '2026-06-12T19:00:00Z',
@@ -121,14 +147,14 @@ export const MOCK_MATCHES: Match[] = [
     created_at: '2025-01-01T00:00:00Z',
   },
   {
-    id: 'm004',
+    id: mId(22),
     competition_id: MOCK_COMPETITION.id,
-    home_team_id: 't021', // Brazil
-    away_team_id: 't023', // Germany
-    venue_id: 'v003',
-    group_id: MOCK_GROUPS[5].id,
+    home_team_id: tId(45), // England
+    away_team_id: tId(46), // Croatia
+    venue_id: vId(2),
+    group_id: MOCK_GROUPS[11].id,
     round: 'group',
-    scheduled_at: '2026-06-14T19:00:00Z',
+    scheduled_at: '2026-06-17T20:00:00Z',
     status: 'scheduled',
     home_score: null,
     away_score: null,
@@ -136,14 +162,14 @@ export const MOCK_MATCHES: Match[] = [
     created_at: '2025-01-01T00:00:00Z',
   },
   {
-    id: 'm005',
+    id: mId(19),
     competition_id: MOCK_COMPETITION.id,
-    home_team_id: 't017', // Spain
-    away_team_id: 't020', // Netherlands
-    venue_id: 'v005',
-    group_id: MOCK_GROUPS[4].id,
+    home_team_id: tId(37), // Argentina
+    away_team_id: tId(39), // Algeria
+    venue_id: vId(5),
+    group_id: MOCK_GROUPS[9].id,
     round: 'group',
-    scheduled_at: '2026-06-15T19:00:00Z',
+    scheduled_at: '2026-06-17T01:00:00Z',
     status: 'scheduled',
     home_score: null,
     away_score: null,

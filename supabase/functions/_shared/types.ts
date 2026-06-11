@@ -13,7 +13,11 @@ export interface FixtureQuery {
 export interface NormalizedFixture {
   externalId: string;
   homeTeamExternalId: string;
+  homeTeamName?: string;
+  homeTeamTla?: string;
   awayTeamExternalId: string;
+  awayTeamName?: string;
+  awayTeamTla?: string;
   venueExternalId?: string;
   kickoffAt: Date;
   status: MatchStatusNormalized;
@@ -42,6 +46,8 @@ export interface NormalizedResult {
 
 export interface NormalizedStanding {
   teamExternalId: string;
+  teamName?: string;
+  teamTla?: string;
   groupName: string;
   position: number;
   played: number;

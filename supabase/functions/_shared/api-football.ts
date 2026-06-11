@@ -114,7 +114,9 @@ export class ApiFootballProvider implements FootballDataProvider {
       params.set('status', [...new Set(apiCodes)].join('-'));
     }
 
+    console.log(`[api-football] GET /fixtures?${params}`);
     const data = await this.fetch<ApiFixture[]>(`/fixtures?${params}`);
+    console.log(`[api-football] /fixtures returned ${data.length} items`);
     return data.map(toNormalizedFixture);
   }
 
